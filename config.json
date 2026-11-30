@@ -59,7 +59,7 @@
   },
   "storeUp": { "on": true, "start": "2026-11-22", "end": "2026-11-27T21:00:00+09:00", "rate": 1.05, "label": "5%UP" },
   "storeNotice": { "on": true, "items": [
-    { "start": "2026-12-01T00:00:00+09:00", "end": "2026-12-01T23:59:59+09:00", "tag": "店頭買取", "main": "BOXは買取停止中", "sub": "シングル・PSAは通常どおり買取中" }
+    { "start": "2026-12-01T00:00:00+09:00", "end": "2026-12-01T23:59:59+09:00", "tag": "店頭買取", "main": "BOX買取停止中", "sub": "シングル・PSAは通常どおり買取中" }
   ] },
   "takuhaiHold": { "on": true, "days": 14, "sets": [ { "exp": "M7", "name": "ハドウシーカー", "release": "2026-11-27" } ] },
   "hideOtachuOnly": true,

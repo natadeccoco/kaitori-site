@@ -17,7 +17,7 @@ const rebase = s => BASE === "/" ? s : s.replace(/(href|src|action)="\/(?!\/)/g,
 // 期間限定キャンペーンの帯（config.campaign）。ページのヘッダー直後に入れ、期間外はブラウザ側で自動的に隠す
 const CAMP = CFG.campaign && CFG.campaign.on && CFG.campaign.banner !== false ? CFG.campaign : null;   // banner:false でバナーだけ消す（条件ページ・LINEはそのまま）
 const CAMP_HTML = CAMP ? `<div id="ndCamp" data-s="${CAMP.start}" data-e="${CAMP.end}" style="display:none"><a href="/rules/#campaign" class="ndCampBar"><span class="ndCampTag">11/30まで</span><span class="ndCampMain">宅配買取 <b>買取金額5%UP</b></span><span class="ndCampSub">買取総額1万円以上が対象｜1回の上乗せ上限3万円まで｜期間中何回でもOK</span><span class="ndCampMore">条件を見る ›</span></a><style>#ndCamp{position:sticky;top:0;z-index:19}.ndCampBar{display:flex;align-items:center;justify-content:center;gap:20px;flex-wrap:wrap;box-sizing:border-box;min-height:96px;padding:12px 16px;background:linear-gradient(90deg,#ff4f8b,#ff7aa8 50%,#ff4f8b);border-top:3px solid #fff;border-bottom:3px solid #fff;color:#fff;text-decoration:none;font-family:"M PLUS Rounded 1c",sans-serif;font-weight:800;font-size:26px;line-height:1.3;text-align:center;box-shadow:0 4px 12px rgba(43,58,103,.12)}.ndCampBar:hover{filter:brightness(1.05)}.ndCampTag{background:#fff;color:#e8306f;border-radius:999px;padding:4px 18px;font-size:22px}.ndCampMain b{font-size:46px;color:#fff6a8;letter-spacing:.02em}.ndCampSub{font-size:21px}.ndCampMore{font-size:20px;background:#fff;color:#e8306f;border-radius:999px;padding:5px 16px}@media(max-width:1250px){.ndCampBar{font-size:20px;gap:14px}.ndCampTag{font-size:17px}.ndCampMain b{font-size:34px}.ndCampSub{font-size:16px}.ndCampMore{font-size:16px}}@media(max-width:600px){.ndCampBar{min-height:0!important;gap:2px 6px;font-size:13px;padding:6px 8px;border-width:2px}.ndCampTag{font-size:11px;padding:1px 8px}.ndCampMain b{font-size:15px}.ndCampSub{flex-basis:100%;order:3;font-size:11px}.ndCampMore{font-size:11px;padding:1px 8px;background:none;color:#fff;text-decoration:underline}}</style></div><script>(function(){var b=document.getElementById("ndCamp");if(!b)return;var n=Date.now(),s=Date.parse(b.dataset.s+"T00:00:00+09:00"),e=Date.parse(b.dataset.e+"T23:59:59+09:00");if(!(n>=s&&n<=e)){b.remove();return}b.style.display="block";var h=document.querySelector("header"),t=document.querySelector(".ticker");function fit(){if(h&&getComputedStyle(h).position=="sticky")b.style.top=h.offsetHeight+"px";if(t&&t.offsetHeight>40&&innerWidth>600)b.querySelector(".ndCampBar").style.minHeight=t.offsetHeight+"px";}fit();addEventListener("resize",fit);addEventListener("load",fit);setTimeout(fit,1500);})();</script>` : "";
-const CAMP_SKIP = /^(liff|staff|recruit|company|privacy|legal)\//;
+const CAMP_SKIP = /^(liff|staff|recruit|company|privacy|legal|job)\//;
 const CAMP_ONLY = /./;   // 2026-11-18 広告再開に合わせて全ページに表示（LP・買取表・カード個別・トップなど。CAMP_SKIP のページは除く）
 // 2026-11-21 店頭の「対象カード5%UP」バナー（config.json の storeUp.on。対象カードが1枚以上ある時だけ。宅配5%UPの帯の代わりに出す。出すのは店頭の買取表（トップ）と店舗一覧だけ。宅配・LP・カード個別など、宅配につながるページには絶対に出さない）
 let UP_COUNT = 0;   // 対象カードの枚数（下で数える）
@@ -638,6 +638,19 @@ for (const name of ["legal", "privacy", "company"]) {   // 採用ページ（rec
     .replace("__HEAD__", headCommon(html.match(/<title>(.*?)<\/title>/)[1], "", `${CFG.siteUrl}/${name}/`, ""));
   write(`${name}/index.html`, wrap(html));
   urls.push({ url: `${CFG.siteUrl}/${name}/`, lastmod: updated.replace(/\//g, "-") });
+}
+
+/* 求人リンク（2026-12-03）：X などに貼る /job/<店舗>/?s=x。押されたら採用の受け取りスクリプトに記録してから Indeed の求人へ移る。
+   Indeed の求人を作り直したら jk（求人ページURLの末尾）をここで差し替える。 */
+{
+  const JOB_LOG = "https://script.google.com/macros/s/AKfycbxOJ_GqgqY7J0qrELDVCHI0q1huqLd4IUS4TVJEOXrlqJbqJ6C8sWyD0X3ZcwzsgneM/exec";
+  const JOBS = [["kashiwa", "柏", "e1eea97c9e5fb18e"], ["matsudo", "松戸", "f65935ba327a2524"], ["tsudanuma", "津田沼", "f6c8e721914aa34f"],
+    ["yokohama", "横浜", "d78a0026c42847ee"], ["machida", "町田", "755de171d0c97ee5"], ["odaiba", "お台場", "58f6e87c527bca7c"]];
+  for (const [id, name, jk] of JOBS) {
+    const to = `https://jp.indeed.com/viewjob?jk=${jk}`;
+    write(`job/${id}/index.html`, `<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>ナタデココ ${name}店 アルバイト募集</title><style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;text-align:center;font-family:"M PLUS Rounded 1c",sans-serif;background:#E9F0FF;color:#262A55}a{display:inline-block;margin-top:12px;background:#fff;border:2px solid #8AB4F0;border-radius:999px;padding:10px 22px;color:#262A55;font-weight:700;text-decoration:none}</style></head><body><div><p>ナタデココ ${name}店の求人ページ（Indeed）へ移動しています…</p><a href="${to}">移動しない場合はこちら</a></div><script>(function(){var to=${JSON.stringify(to)};try{var q=new URLSearchParams(location.search);var d={kind:"click",store:${JSON.stringify(name)},src:(q.get("s")||"x").slice(0,20),dev:/Mobi|Android|iPhone/i.test(navigator.userAgent)?"スマホ":"PC"};var b=new Blob([JSON.stringify(d)],{type:"text/plain;charset=utf-8"});if(!(navigator.sendBeacon&&navigator.sendBeacon(${JSON.stringify(JOB_LOG)},b))){fetch(${JSON.stringify(JOB_LOG)},{method:"POST",mode:"no-cors",keepalive:true,body:JSON.stringify(d)});}}catch(e){}setTimeout(function(){location.replace(to)},300);})();</script></body></html>`);
+  }
+  console.log(`job: 求人リンク ${JOBS.length}件`);
 }
 
 /* ---------- 5. sitemap / robots / 404 / CNAME / assets ---------- */

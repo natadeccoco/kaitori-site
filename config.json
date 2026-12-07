@@ -57,7 +57,7 @@
     "旧弾": "シングル",
     "汎用": "最低保証"
   },
-  "storeUp": { "on": true, "start": "2026-12-08", "end": "", "rate": 1.05, "label": "5%UP", "target": "psa", "max": 150000, "scope": "all", "banner": { "tag": "店頭・宅配", "main": "PSA", "bold": "買取5%UPキャンペーン", "sub": "15万円以下のPSAが対象（最低保証を除く）" } },
+  "storeUp": { "on": true, "start": "2026-12-08", "end": "", "rate": 1.05, "label": "5%UP", "target": "psa", "max": 150000, "scope": "all", "banner": { "style": "stripe", "tag": "店頭・宅配", "main": "PSA", "bold": "買取5%UP", "tail": "キャンペーン", "sub": "15万円以下のPSAが対象（最低保証を除く）" } },
   "storeNotice": { "on": false, "items": [
     { "start": "2026-12-01T00:00:00+09:00", "end": "2099-12-31T23:59:59+09:00", "tag": "店頭買取", "main": "BOX買取停止中", "sub": "シングル・PSAは通常どおり買取中" }
   ] },

@@ -115,7 +115,7 @@ h2 .cnt{margin-left:auto;font-size:13px;color:var(--ink-2)}
       </section>
       <section class="box">
         <h2><span class="n">2</span>のせるカード<span class="cnt" id="selN">0件</span></h2>
-        <div class="bulk">まとめて <input type="number" id="pctAllV" step="1" placeholder="例 5"> ％ <button class="btn sub" type="button" id="pctAll">全部に反映</button><button class="btn sub" type="button" id="pctReset">買取表の価格に戻す</button><small>端数は切り上げ（1万円未満は100円、1万円以上は1,000円単位）</small></div>
+        <div class="bulk">まとめて <input type="number" id="pctAllV" step="1" placeholder="例 5"> ％ <button class="btn sub" type="button" id="pctAll">全部に反映</button><button class="btn sub" type="button" id="pctReset">買取表の価格に戻す</button><small>端数は買取サイトと同じ切り上げ（1万円未満は10円、1万〜10万円は100円、10万円以上は1,000円単位）</small></div>
         <div class="list" id="sel"></div>
         <p class="hint">左の ⠿ をつかんで上下に動かすと並べ替えられます。価格はこの画像だけ変えられます（サイトの価格は変わりません）。下に買取表の価格との差が出ます。<button class="btn sub" type="button" id="gnAll" style="margin-left:6px;padding:3px 10px">全部に「減額なし」</button><button class="btn sub" type="button" id="gcAll" style="margin-left:6px;padding:3px 10px">全部に「センタリング減額なし」</button><button class="btn sub" type="button" id="clear" style="margin-left:6px;padding:3px 10px">全部はずす</button></p>
       </section>
@@ -245,9 +245,14 @@ h2 .cnt{margin-left:auto;font-size:13px;color:var(--ink-2)}
   }
   $("sel").addEventListener("click",function(e){var r=e.target.closest(".it");if(!r||r.dataset.n==null)return;var n=+r.dataset.n;
     if(e.target.closest(".x")){SEL.splice(n,1);}else if(e.target.closest(".up")&&n>0){SEL.splice(n-1,0,SEL.splice(n,1)[0]);$("sort").value="list";}else if(e.target.closest(".dn")&&n<SEL.length-1){SEL.splice(n+1,0,SEL.splice(n,1)[0]);$("sort").value="list";}else return;drawSel();search._keep=true;search();});
-  // ％で上げ下げ：買取表の価格×(1+％)。端数は切り上げ（1万円未満は100円単位、1万円以上は1,000円単位）
-  function roundUp(v){if(!(v>0))return 0;var u=v<10000?100:1000;return Math.ceil(Math.round(v*100)/100/u)*u;}
-  function pctPrice(base,pc){return roundUp(base*(1+pc/100));}
+  // ％で上げ下げ：買取表の価格×(1+％)。
+  // 2026-12-08 端数のルールを買取サイト本体（build.js の up()）と完全に同じにした。
+  // 単位は「上げる前の買取表の価格」で決める：1万円未満は10円、1万〜10万円未満は100円、10万円以上は1,000円単位で切り上げ。
+  // ※以前は「上げたあとの金額」で単位を決め、しかも1万円未満100円・1万円以上1,000円単位だったため、
+  //   例）97,000円→サイトは101,900円なのにツールは102,000円、30,000円→サイト31,500円なのにツール32,000円と、
+  //   ツールの方が高く出ていた。画像とサイトで金額が食い違うので直した。
+  function roundUp(v){if(!(v>0))return 0;var u=v<10000?10:v<100000?100:1000;return Math.ceil(Math.round(v*100)/100/u-1e-9)*u;}
+  function pctPrice(base,pc){if(!(base>0))return 0;var v=Math.round(base*(1+pc/100)*100)/100,u=base<10000?10:base<100000?100:1000;return Math.ceil(v/u-1e-9)*u;}
   function refreshRow(row,n){row.querySelector(".cmp").innerHTML=cmpHTML(SEL[n]);}
   function onSel(e,final){var t=e.target,row=t.closest(".it");if(!row||row.dataset.n==null)return;var n=+row.dataset.n,s=SEL[n];
     if(t.classList.contains("gnsel")){s.gn=t.value;t.classList.toggle("on",!!t.value);preview();return;}

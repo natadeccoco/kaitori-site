@@ -161,7 +161,8 @@ const headCommon = (title, desc, url, image) => `${desc ? `<meta name="descripti
 ${image ? `<meta property="og:image" content="${esc(image)}">` : ""}
 <meta name="twitter:card" content="${image ? "summary_large_image" : "summary"}">
 <link rel="canonical" href="${esc(url)}">
-<link rel="icon" href="/favicon.svg" type="image/svg+xml">`;
+<link rel="icon" href="/favicon.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="/favicon.png">`;
 const pageTpl = read(path.join(SRC, "page.html"));
 // 宅配買取店X（@coco_netshop）のフォロー案内。カード個別ページと宅配ページに出す（11/20 フォロワー1,000人に向けて）
 const X_TK = CFG.xTakuhai || "coco_netshop";

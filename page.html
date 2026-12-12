@@ -871,7 +871,10 @@ function pxCheck(){
   if(pxBusy)return pxBusy;
   pxBusy=fetch((CONFIG.base||"/")+"data/prices.json?t="+Date.now(),{cache:"no-store"}).then(r=>{if(!r.ok)throw 0;return r.json();}).then(d=>{
     const p=d&&d.p;if(!p||typeof p!=="object")throw 0;const ch=[];let any=false;
-    ITEMS.forEach(it=>{const np=(IS_STORE&&d.ps&&typeof d.ps[it.id]==="number")?d.ps[it.id]:p[it.id];if(typeof np!=="number"||np===it.price)return;
+    ITEMS.forEach(it=>{const bp=p[it.id],ps=(IS_STORE&&d.ps&&typeof d.ps[it.id]==="number")?d.ps[it.id]:null;const np=ps!=null?ps:bp;if(typeof np!=="number")return;
+      /* 5%UPの「上げる前の価格」も一緒に更新する（価格だけ新しくなって、取り消し線の価格が古いまま残るのを防ぐ） */
+      if(IS_STORE){const up=ps!=null&&typeof bp==="number"&&ps>bp;if(up){if(it.base!==bp||!it.up5){it.base=bp;it.up5=1;any=true;}}else if(it.base!=null){delete it.base;it.up5=0;any=true;}}
+      if(np===it.price)return;
       if(cart.has(it.id))ch.push({name:it.name,code:it.code,grade:it.grade,old:it.price,now:np});it.price=np;any=true;});
     [...cart.keys()].forEach(id=>{if(p[id]==null&&!cart.get(id).item.omakase){const c=cart.get(id);ch.push({name:c.item.name,code:c.item.code,grade:c.item.grade,old:c.item.price,now:null});cart.delete(id);any=true;}});
     pxAt=Date.now();

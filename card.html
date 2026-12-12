@@ -110,6 +110,7 @@ footer{margin-top:40px;background:linear-gradient(180deg,#FFE2F1,#DCCBFF);color:
     if(busy)return busy;
     busy=fetch(src+'?t='+Date.now(),{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.json();}).then(function(d){
       if(!d||!d.p||typeof d.p!=='object')throw 0;at=Date.now();var np=d.p[id],res=null;if(d.up&&d.ps&&typeof d.ps[id]==='number'&&at>=d.up.s&&(!d.up.e||at<=d.up.e))np=d.ps[id];   /* 5%UPキャンペーン中は上げた後の価格 */
+      var sb=document.querySelector('.pricebox .l s');if(sb){if(typeof np==='number'&&typeof d.p[id]==='number'&&np>d.p[id])sb.textContent=yen(d.p[id]);else if(typeof np==='number')sb.textContent='';}   /* 取り消し線（上げる前の価格）も最新にする */
       if(typeof np!=='number'){if(!gone){gone=true;res={old:price,now:null};}}
       else if(np!==price||gone){res={old:price,now:np};price=np;gone=false;
         var v=document.querySelector('.pricebox .v');if(v)v.textContent=yen(np);a.href=url(np);

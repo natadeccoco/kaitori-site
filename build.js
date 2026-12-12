@@ -20,7 +20,7 @@ const CAMP_HTML = CAMP ? `<div id="ndCamp" data-s="${CAMP.start}" data-e="${CAMP
 const CAMP_SKIP = /^(liff|staff|recruit|company|privacy|legal|job)\//;
 const CAMP_ONLY = /./;   // 2026-11-18 広告再開に合わせて全ページに表示（LP・買取表・カード個別・トップなど。CAMP_SKIP のページは除く）
 // 2026-11-21 店頭の「対象カード5%UP」バナー（config.json の storeUp.on。対象カードが1枚以上ある時だけ。宅配5%UPの帯の代わりに出す。出すのは店頭の買取表（トップ）と店舗一覧だけ。宅配・LP・カード個別など、宅配につながるページには絶対に出さない）
-let UP_COUNT = 0;   // 対象カードの枚数（下で数える）
+let UP_COUNT = 0, PK_COUNT = 0;   // PK_COUNT = ピックアップUP（config.pickUp）の対象枚数   // 対象カードの枚数（下で数える）
 const UP_ONLY = /^(index\.html$|stores\/)/;
 const UP_START = String((CFG.storeUp || {}).start || "2000-01-01");   // この日（日本時間）の0時から出す。前の日までは今までどおり宅配5%UPの帯
 // 2026-11-26 終了日時。"2026-11-27T21:00:00+09:00" のように時刻まで書けば、その時刻ちょうどで消える（日付だけなら その日の23:59:59）。
@@ -131,7 +131,14 @@ function seriesScore(i) {
   // 対象：target:"psa" ならPSA（最低保証の「PSA10鑑定品」は汎用なので入らない）で、上げる前の価格が max 円以下のもの。なければ今までどおり「5%UP」列に印のあるシングル
   const isT = i => SU.target === "psa" ? (i.cat === "PSA" && i.price <= (Number(SU.max) || Infinity)) : (i.up5 && i.cat === "ポケモン");
   items.forEach(i => { i.sp = 0; if (SU.on && rate > 1 && isT(i) && i.price > 0) { const s = up(i.price); if (s > i.price) { i.sp = s; UP_COUNT++; } } });
-  console.log(`店頭5%UP: ${UP_COUNT} 件`); }
+  console.log(`店頭5%UP: ${UP_COUNT} 件`);
+  // 2026-12-13 ピックアップUP（config.json の pickUp）：cards に並べた「パック型番 番号」のシングルだけ、rate 倍の価格 sp を付けて pk:1 の印。端数は上と同じ
+  const PU = CFG.pickUp || {}, pr = Number(PU.rate) || 0;
+  if (PU.on && pr > 1) { const want = new Set((PU.cards || []).map(c => String(c).trim().split(/\s+/).slice(0, 2).join(" ").toUpperCase())), hit = new Set();
+    const upP = p => { const v = Math.round(p * pr * 100) / 100, u = p < 10000 ? 10 : p < 100000 ? 100 : 1000; return Math.ceil(v / u - 1e-9) * u; };
+    items.forEach(i => { if (i.cat !== "ポケモン" || !(i.price > 0)) return; const k = (String(i.exp || "") + " " + String(i.no || "")).toUpperCase(); if (!want.has(k)) return;
+      const s = upP(i.price); if (s > i.price) { i.sp = s; i.pk = 1; hit.add(k); PK_COUNT++; } });
+    const miss = [...want].filter(k => !hit.has(k)); console.log(`ピックアップUP: ${PK_COUNT} 件` + (miss.length ? `（見つからない: ${miss.join(", ")}）` : "")); } }
 { const idx = {}; items.forEach(i => { let sc = seriesScore(i); if (i.cat === "BOX") { idx[i.set] = (idx[i.set] || 0) + 1; sc -= idx[i.set] * 0.001; } i.order = sc; }); }
 // 新弾は発売から一定日数、宅配買取に出さない（店頭の買取表には出す）。config.json の takuhaiHold：sets に { exp:パック型番, name:弾の名前, release:発売日 } を足す
 const TH = CFG.takuhaiHold && CFG.takuhaiHold.on ? CFG.takuhaiHold : null;
@@ -145,14 +152,17 @@ const updated = (read(path.join(DATA, "data_updated.txt")).trim()) || (sheetJson
 console.log(`items: ${items.length}`, Object.fromEntries(RAW_CATS.map(c => [c, items.filter(i => i.cat === c).length])), "updated", updated);
 
 /* ---------- 2. 価格表ページ ---------- */
-const clientCfg = { storeUpStart: UP_START, storeUpEnd: UP_END, storeUpScope: UP_ALL ? "all" : "store", base: BASE, catGroups: CFG.catGroups || {}, lineId: CFG.lineId, lineAddUrl: CFG.lineAddUrl, xUrl: CFG.xUrl, xTk: "https://x.com/" + (CFG.xTakuhai || "coco_netshop"), pageSize: CFG.pageSize, categories: CFG.categories, topRarities: CFG.topRarities, topSetsCount: CFG.topSetsCount, oldBackExpansions: null };
-const slim = items.map(({ id, name, code, set, rarity, grade, type, cat, no, exp, price, price2, img, imgAlt, note, order, sp, th }) => Object.assign({ id, name, code, set, rarity, grade, type, cat, no, exp, price, price2, img, imgAlt, note, order }, sp ? { sp } : {}, th ? { th } : {}));   // sp = 店頭の5%UP価格（対象カードだけ）
+const PK = CFG.pickUp || {}, PK_START = String(PK.start || "2000-01-01"), PK_END = String(PK.end || "");
+const clientCfg = { pickStart: PK_START, pickEnd: PK_END, pickScope: PK.scope === "all" ? "all" : "store", pickTab: PK.tab || "買取UP対象", pickLabel: String(PK.label || "UP").replace(/UP$/, ""), storeUpStart: UP_START, storeUpEnd: UP_END, storeUpScope: UP_ALL ? "all" : "store", base: BASE, catGroups: CFG.catGroups || {}, lineId: CFG.lineId, lineAddUrl: CFG.lineAddUrl, xUrl: CFG.xUrl, xTk: "https://x.com/" + (CFG.xTakuhai || "coco_netshop"), pageSize: CFG.pageSize, categories: CFG.categories, topRarities: CFG.topRarities, topSetsCount: CFG.topSetsCount, oldBackExpansions: null };
+const slim = items.map(({ id, name, code, set, rarity, grade, type, cat, no, exp, price, price2, img, imgAlt, note, order, sp, pk, th }) => Object.assign({ id, name, code, set, rarity, grade, type, cat, no, exp, price, price2, img, imgAlt, note, order }, sp ? { sp } : {}, sp && pk ? { pk } : {}, th ? { th } : {}));   // pk = ピックアップUPの対象   // sp = 店頭の5%UP価格（対象カードだけ）
 const dataJson = JSON.stringify({ updated, items: slim }).replace(/</g, "\\u003c");
 // キャンペーン中に作るページ（カード個別・収録弾・カテゴリ・LPなど）は、5%UP後の価格で書き出す（scope:"all" のときだけ。一覧ページは画面側で切り替える）
 const UP_T0 = Date.parse(UP_START + "T00:00:00+09:00"), UP_T1 = UP_END ? (UP_END.length <= 10 ? Date.parse(UP_END + "T23:59:59+09:00") : Date.parse(UP_END)) : 0;
 const UP_NOW = UP_ALL && UP_COUNT > 0 && (process.env.UP_FORCE === "1" || (Date.now() >= UP_T0 && (!UP_T1 || Date.now() <= UP_T1)));
-if (UP_NOW) items.forEach(i => { if (i.sp > i.price) { i.base = i.price; i.price = i.sp; } });
-console.log("キャンペーン価格で書き出し:", UP_NOW);
+const PK_T0 = Date.parse(PK_START + "T00:00:00+09:00"), PK_T1 = PK_END ? (PK_END.length <= 10 ? Date.parse(PK_END + "T23:59:59+09:00") : Date.parse(PK_END)) : 0;
+const PK_NOW = PK.scope === "all" && PK_COUNT > 0 && (process.env.UP_FORCE === "1" || (Date.now() >= PK_T0 && (!PK_T1 || Date.now() <= PK_T1)));
+items.forEach(i => { if ((i.pk ? PK_NOW : UP_NOW) && i.sp > i.price) { i.base = i.price; i.price = i.sp; } });
+console.log("キャンペーン価格で書き出し:", UP_NOW, "ピックアップUP:", PK_NOW);
 const headCommon = (title, desc, url, image) => `${desc ? `<meta name="description" content="${esc(desc)}">\n` : ""}<meta property="og:type" content="website">
 <meta property="og:site_name" content="${esc(CFG.siteName)}">
 <meta property="og:title" content="${esc(title)}">
@@ -368,7 +378,7 @@ for (const it of items) {
     .replace(/__STORES_URL__/g, CFG.storesUrl).replace(/__XURL__/g, esc(CFG.xUrl)).replace("<!--__XFOLLOW__-->", X_FOLLOW_HTML).replace(/__COMPANY__/g, esc(CFG.company))
     .replace(/__PACK_LINK__/g, it.set && packSlugBySet.has(it.set) ? `<a class="sec" href="/pack/${packSlugBySet.get(it.set)}/">${esc(it.set)}の買取価格一覧 ›</a>` : "")
     .replace(/__CAT_URL__/g, `/cat/${CAT_SLUG[it.cat] || "c"}/`);
-  if (it.base) html = html.replace('<div class="l">買取価格（美品）</div>', `<div class="l">買取価格（美品） <b style="background:#E23B47;color:#fff;border-radius:999px;padding:1px 10px;font-size:12px;margin-left:4px">5%UP中</b> <s style="margin-left:6px;opacity:.7">${esc(yen(it.base))}</s></div>`);
+  if (it.base) html = html.replace('<div class="l">買取価格（美品）</div>', `<div class="l">買取価格（美品） <b style="background:#E23B47;color:#fff;border-radius:999px;padding:1px 10px;font-size:12px;margin-left:4px">${esc(it.pk ? String(PK.label || "UP") : String((CFG.storeUp || {}).label || "5%UP"))}中</b> <s style="margin-left:6px;opacity:.7">${esc(yen(it.base))}</s></div>`);
   if (it.th) { const d = new Date(it.th + 9 * 3600e3), md = (d.getUTCMonth() + 1) + "/" + d.getUTCDate();   // 新弾：宅配の申込ボタンを出さず、店頭買取の案内にする
     html = html.replace(/<div class="btns">[\s\S]*?<\/div>\s*<ul class="notes">/, `<div class="btns"><div class="thnote" style="background:#fff8d6;border:2px solid #f2c200;border-radius:14px;padding:12px 14px;font-weight:700;color:#5b3a00;line-height:1.6">発売直後のため、このカードは<b>店頭買取のみ</b>の取り扱いです。<br>宅配買取は ${md} から受付予定です。</div><a class="sec" href="${CFG.storesUrl}">店舗一覧・営業時間を見る ›</a></div>\n      <ul class="notes">`); }
   write(rel + "index.html", wrap(html));
@@ -697,7 +707,7 @@ write("404.html", `<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><m
 write(".nojekyll", "");
 if (!/github\.io$/.test(new URL(CFG.siteUrl).host)) write("CNAME", new URL(CFG.siteUrl).host);
 write("data/items.json", dataJson);
-write("data/prices.json", JSON.stringify({ updated, up: UP_ALL && UP_COUNT > 0 ? { s: UP_T0, e: UP_T1 } : null, p: Object.fromEntries(slim.map(i => [i.id, i.price]).concat(slim.filter(i => i.price2).map(i => [i.id + "~ns", i.price2]))), p2: Object.fromEntries(slim.filter(i => i.price2).map(i => [i.id, i.price2])), ps: Object.fromEntries(slim.filter(i => i.sp).map(i => [i.id, i.sp])) }));   // 申込直前の最新価格チェック用（page.html の pxCheck が読む）
+write("data/prices.json", JSON.stringify({ updated, up: UP_ALL && UP_COUNT > 0 ? { s: UP_T0, e: UP_T1 } : null, p: Object.fromEntries(slim.map(i => [i.id, i.price]).concat(slim.filter(i => i.price2).map(i => [i.id + "~ns", i.price2]))), p2: Object.fromEntries(slim.filter(i => i.price2).map(i => [i.id, i.price2])), ps: Object.fromEntries(slim.filter(i => i.sp && !i.pk).map(i => [i.id, i.sp])), pu: PK.scope === "all" && PK_COUNT > 0 ? { s: PK_T0, e: PK_T1 } : null, pks: Object.fromEntries(slim.filter(i => i.sp && i.pk).map(i => [i.id, i.sp])) }));   // pu/pks = ピックアップUPの期間と価格   // 申込直前の最新価格チェック用（page.html の pxCheck が読む）
 for (const f of fs.readdirSync(ROOT)) { if (/\.(png|jpg|jpeg|svg|ico|webp)$/i.test(f)) fs.copyFileSync(path.join(ROOT, f), path.join(DIST, f)); }
 if (fs.existsSync(path.join(ROOT, "img"))) fs.cpSync(path.join(ROOT, "img"), path.join(DIST, "img"), { recursive: true, filter: f => !path.basename(f).startsWith("_") });   // _missing.txt 等は公開しない
 console.log(`built ${urls.length + 1} pages -> dist/`);
